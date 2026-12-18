@@ -35,8 +35,9 @@ jobs:
             local src="$1" dst="$2"
             if [ -d "$src" ]; then
               mkdir -p "$(dirname "$dst")"
-              git mv "$src" "$dst" 2>/dev/null || mv "$src" "$dst"
+              git mv "$src" "$dst" 2>/dev/null || mv "$src" "$dst" || true
             fi
+            return 0
           }
           mv_dir "manager/app/src/main/java/com/sukisu/nova"  "manager/app/src/main/java/com/anyeumbral/manager"
           mv_dir "manager/app/src/test/java/com/sukisu/nova"  "manager/app/src/test/java/com/anyeumbral/manager"
@@ -47,7 +48,8 @@ jobs:
           replace_in() {
             local old="$1" new="$2" old_re
             old_re=$(escape_sed "$old")
-            grep -rlF "$old" manager kernel userspace 2>/dev/null | xargs -r sed -i "s#$old_re#$new#g" 2>/dev/null
+            grep -rlF "$old" manager kernel userspace 2>/dev/null | xargs -r sed -i "s#$old_re#$new#g" 2>/dev/null || true
+            return 0
           }
 
           replace_in "$OLD_PKG"  "$NEW_PKG"
