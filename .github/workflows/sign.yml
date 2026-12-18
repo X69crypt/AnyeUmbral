@@ -1,0 +1,37 @@
+name: 暗月签名对齐 (Sign)
+
+# 手动触发：把内核签名信任槽改成暗月专属签名
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 git
+        run: |
+          git config user.name "AnyeUmbral-Bot"
+          git config user.email "actions@users.noreply.github.com"
+
+      - name: 写入暗月签名信任槽
+        run: |
+          sed -i 's#^KSU_EXPECTED_SIZE.*#KSU_EXPECTED_SIZE ?= 0x341#' kernel/Kbuild
+          sed -i 's#^KSU_EXPECTED_HASH.*#KSU_EXPECTED_HASH ?= 291aa6d5ef3d7134f2bf88b7fc5417cfdff6d5dc9d760436d475b1090be4c9f5#' kernel/Kbuild
+          echo "=== 写入结果 ==="
+          grep -nE "^KSU_EXPECTED_SIZE|^KSU_EXPECTED_HASH" kernel/Kbuild
+
+      - name: 提交并推送
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "无变更，跳过提交"
+          else
+            git commit -m "sign: 对齐暗月专属签名"
+            git push
+          fi
