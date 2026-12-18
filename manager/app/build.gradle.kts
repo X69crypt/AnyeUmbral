@@ -25,8 +25,8 @@ val managerVersionCode = rootProject.extra["managerVersionCode"] as Int
 val managerVersionName = rootProject.extra["managerVersionName"] as String
 
 val isPrBuild = project.findProperty("IS_PR_BUILD")?.toString()?.toBoolean() ?: false
-val defaultManagerPackageName = if (isPrBuild) "com.sukisu.nova.pr" else "com.sukisu.nova"
-val defaultManagerName = if (isPrBuild) "SukiSU PR" else "SukiSU Nova"
+val defaultManagerPackageName = if (isPrBuild) "com.anyeumbral.manager.pr" else "com.anyeumbral.manager"
+val defaultManagerName = "AnyeUmbral"
 val managerPackageName = project.findProperty("KSU_PACKAGE_NAME")?.toString() ?: defaultManagerPackageName
 val managerName = project.findProperty("KSU_NAME")?.toString() ?: defaultManagerName
 
@@ -63,7 +63,7 @@ val baseCFlags = listOf(
 val baseCppFlags = baseCFlags + "-fno-rtti"
 
 android {
-    namespace = "com.sukisu.nova"
+    namespace = "com.anyeumbral.manager"
 
     buildTypes {
         debug {
@@ -153,7 +153,7 @@ android {
         buildConfigField("boolean", "IS_PR_BUILD", isPrBuild.toString())
         val commit = providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.get().trim()
         buildConfigField("String", "MANAGER_COMMIT", "\"$commit\"")
-        resValue("string", "app_name", managerName)
+        resValue("string", "app_name", "暗月")
 
         externalNativeBuild {
             cmake {
@@ -328,7 +328,7 @@ val downloadKpmTools = tasks.register("downloadKpmTools") {
         val baseUrls = buildList {
             System.getenv("KPM_TOOLS_BASE_URL")?.takeIf { it.isNotBlank() }?.let(::add)
             // Bump the version here when the bundled KPM tools are updated.
-            add("https://git.zako.shirkneko.top:20004/shirkneko/SukiSU_KernelPatch_patch/releases/download/0.14.0")
+            add("https://github.com/X69crypt/AnyeUmbral_KernelPatch_patch/releases/download/0.14.0")
             add("https://raw.githubusercontent.com/SukiSU-Nova/SukiSU_patch/main/kpm")
         }.distinct()
 
