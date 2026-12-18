@@ -1,0 +1,80 @@
+name: 暗月二改 (Rebrand)
+
+# 手动触发：在 Actions 页面点 Run workflow
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  rebrand:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 git
+        run: |
+          git config user.name "AnyeUmbral-Bot"
+          git config user.email "actions@users.noreply.github.com"
+
+      - name: 执行二改
+        run: |
+          set -uo pipefail
+          OLD_PKG="com.sukisu.nova"
+          NEW_PKG="com.anyeumbral.manager"
+          OLD_ZAKO="com.sukisu.zako"
+          NEW_ZAKO="com.anyeumbral.zako"
+          OLD_JNI="com_sukisu_nova"
+          NEW_JNI="com_anyeumbral_manager"
+          REPO_OWNER="X69crypt"
+          REPO_NAME="AnyeUmbral"
+
+          mv_dir() {
+            local src="$1" dst="$2"
+            if [ -d "$src" ]; then
+              mkdir -p "$(dirname "$dst")"
+              git mv "$src" "$dst" 2>/dev/null || mv "$src" "$dst"
+            fi
+          }
+          mv_dir "manager/app/src/main/java/com/sukisu/nova"  "manager/app/src/main/java/com/anyeumbral/manager"
+          mv_dir "manager/app/src/test/java/com/sukisu/nova"  "manager/app/src/test/java/com/anyeumbral/manager"
+          mv_dir "manager/app/src/main/aidl/com/sukisu/zako"  "manager/app/src/main/aidl/com/anyeumbral/zako"
+          mv_dir "manager/ai-api/src/main/java/com/sukisu/ultra" "manager/ai-api/src/main/java/com/anyeumbral/manager"
+
+          escape_sed() { printf '%s' "$1" | sed 's/[.[\*^$]/\\&/g'; }
+          replace_in() {
+            local old="$1" new="$2" old_re
+            old_re=$(escape_sed "$old")
+            grep -rlF "$old" manager kernel userspace 2>/dev/null | xargs -r sed -i "s#$old_re#$new#g" 2>/dev/null
+          }
+
+          replace_in "$OLD_PKG"  "$NEW_PKG"
+          replace_in "$OLD_ZAKO" "$NEW_ZAKO"
+          replace_in "$OLD_JNI"  "$NEW_JNI"
+          replace_in "com/sukisu/nova" "com/anyeumbral/manager"
+          replace_in "com/sukisu/zako" "com/anyeumbral/zako"
+          replace_in "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU" "https://github.com/$REPO_OWNER/$REPO_NAME"
+          replace_in "https://git.zako.shirkneko.top:20004/api/v1/repos/shirkneko/SukiSU" "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME"
+
+          sed -i 's#val defaultManagerName = .*#val defaultManagerName = "AnyeUmbral"#' manager/app/build.gradle.kts
+          sed -i 's#resValue("string", "app_name", managerName)#resValue("string", "app_name", "暗月")#' manager/app/build.gradle.kts
+
+          sed -i "s#^REPO_OWNER[[:space:]]*:=.*#REPO_OWNER  := $REPO_OWNER#" kernel/Kbuild
+          sed -i "s#^REPO_NAME[[:space:]]*:=.*#REPO_NAME   := $REPO_NAME#" kernel/Kbuild
+          sed -i "s#https://git.zako.shirkneko.top:20004/api/v1/repos/#https://api.github.com/repos/#" kernel/Kbuild
+
+          echo "=== 二改完成，残留检查 ==="
+          echo "旧包名残留: $(grep -rlF 'com.sukisu.nova' manager kernel userspace 2>/dev/null | wc -l)"
+          echo "失效地址残留: $(grep -rl 'git.zako.shirkneko' manager kernel userspace 2>/dev/null | wc -l)"
+
+      - name: 提交并推送
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "无变更，跳过提交"
+          else
+            git commit -m "rebrand: 暗月 (AnyeUmbral) 二改"
+            git push
+          fi
